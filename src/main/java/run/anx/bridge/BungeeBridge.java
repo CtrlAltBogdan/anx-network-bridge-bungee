@@ -11,6 +11,7 @@ import net.md_5.bungee.api.plugin.Command;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
 import net.md_5.bungee.event.EventHandler;
+import net.md_5.bungee.event.EventPriority;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -24,7 +25,6 @@ import java.util.concurrent.TimeUnit;
 
 /** BungeeCord and Waterfall adapter. */
 public final class BungeeBridge extends Plugin implements Platform, Listener {
-    private final Map<String, Boolean> backendUp = new ConcurrentHashMap<>();
     private Agent agent;
 
     @Override
@@ -41,7 +41,8 @@ public final class BungeeBridge extends Plugin implements Platform, Listener {
 
     @Override public void onDisable() { if (agent != null) agent.stop(); }
 
-    @EventHandler
+    /** Runs last, so the code is kept when another plugin sets the MOTD. */
+    @EventHandler(priority = EventPriority.HIGHEST)
     public void onPing(ProxyPingEvent event) {
         if (agent == null || event.getResponse() == null) return;
         String suffix = agent.motdSuffix();
@@ -66,6 +67,7 @@ public final class BungeeBridge extends Plugin implements Platform, Listener {
         List<UUID> ids = new ArrayList<>();
         for (ProxiedPlayer player : getProxy().getPlayers()) ids.add(player.getUniqueId());
         Map<String, Integer> players = new LinkedHashMap<>();
+        Map<String, Boolean> backendUp = new ConcurrentHashMap<>();
         List<CompletableFuture<?>> pings = new ArrayList<>();
         for (ServerInfo server : getProxy().getServers().values()) {
             players.put(server.getName(), server.getPlayers().size());

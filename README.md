@@ -2,46 +2,67 @@
 
 English · [Русский](README_RU.md)
 
-The official [anx.run](https://anx.run) network agent for BungeeCord. It reports aggregate availability and player counts,
-serves temporary MOTD verification codes, detects Floodgate players, and can deliver configured vote rewards.
+The official [anx.run](https://anx.run) agent for BungeeCord. It reports how many people play, shows temporary ownership codes in the
+server list, counts Bedrock players through Floodgate and can give out rewards for votes.
 
 ## Requirements
 
-- BungeeCord 1.21 or Waterfall; Java 21
+- BungeeCord 1.21 or newer, or Waterfall 1.21
 - Java 21
-- An agent pairing code created in the anx.run network dashboard
+- A pairing code from your server or network page on anx.run
+
+Every build runs on real servers in GitHub Actions: the latest BungeeCord and Waterfall 1.21.
 
 ## Install
 
-1. Download `anx-network-bridge-bungee-1.0.0.jar` and its `.sha256` file from the latest [release](https://github.com/CtrlAltBogdan/anx-network-bridge-bungee/releases).
-2. Verify it with `sha256sum -c anx-network-bridge-bungee-1.0.0.jar.sha256`.
-3. Copy the jar to the proxy's `plugins/` directory and restart BungeeCord.
-4. Run `anx pair <code>` in the proxy console. The credential is written to `plugins/ANXNetworkBridge/agent.key`.
-5. Review the generated `config.yml`, especially the mapping from anx.run mode ids to BungeeCord backend names.
+1. Download `anx-network-bridge-bungee-1.1.0.jar` and its `.sha256` file from the latest [release](https://github.com/CtrlAltBogdan/anx-network-bridge-bungee/releases/latest).
+2. Verify it with `sha256sum -c anx-network-bridge-bungee-1.1.0.jar.sha256`.
+3. Copy the jar to the `plugins/` directory of the proxy and restart it.
+4. Run `anx pair <code>` in the console. The key is written to `plugins/ANXNetworkBridge/agent.key`.
+5. Review `plugins/ANXNetworkBridge/config.yml`. Map the mode ids from anx.run to the names of your BungeeCord servers under `modes`. Then run `anx reload`.
 
-Do not publish `agent.key`. The plugin never includes player names, UUIDs, addresses or chat in telemetry. Nicknames are
-received only for vote rewards and are used to expand commands configured by the server owner.
+Do not publish `agent.key`. Telemetry never contains player names, UUIDs, addresses or chat. Nicknames are received only for
+vote rewards and are used in the commands that you write in `config.yml`.
 
-## Commands and configuration
+### Update from 1.0.0
 
-- `anx status` — connection, queue, proof and last-error status
-- `anx pair <code>` — pair or replace the local agent credential
-- Permission: `anx.admin`
+Replace the jar and restart. `config.yml` and `agent.key` stay as they are, there is no need to pair again.
 
-The generated configuration documents every option. Geyser/Floodgate integration is optional and discovered at runtime.
-When the API is unavailable, at most 10 recent measurements (no older than four minutes) are retained and replayed in order.
+## Confirm ownership
+
+anx.run asks you to prove that an address is yours. After `anx pair <code>` the plugin adds a short code to the description in the
+server list; anx.run sees it there, and the plugin removes it again. Your own MOTD is not changed.
+
+A code from the page of a single server gives the plugin a key for this check only: it sends no measurements and expires about a
+day after the check. To send statistics, pair with a code from the network settings.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `anx status` | Shows the connection, the queue and the last error |
+| `anx pair <code>` | Pairs with anx.run or replaces the key |
+| `anx reload` | Applies `config.yml` without a restart |
+
+Permission: `anx.admin`.
+
+## Vote rewards
+
+Switch rewards on for this agent on anx.run and write console commands to `rewards.commands`. `{player}` is the nickname and `{mode}`
+the mode of the agent. Spaces in a nickname become `_`, as in Floodgate. Every vote is rewarded once, also after a lost connection.
+
+When anx.run cannot be reached, the 10 latest measurements (at most four minutes old) are kept and sent later in order.
 
 ## Build and test
 
 ```sh
 ./gradlew clean build
+scripts/server-test.py bungeecord latest build/libs/anx-network-bridge-bungee-1.1.0.jar
 ```
 
-The Java 21 build compiles the adapter and the pinned core with warnings treated as errors, runs the core integration test,
-checks the core lock and inspects the resulting jar. The artifact is in `build/libs/`.
-
-The exact core version is recorded in `core.lock`; update it only with `scripts/update-core.sh vX.Y.Z`, review the vendored
-source diff, and commit `core/` together with the lock.
+The build treats warnings as errors, runs the self-test of the core, checks the core lock and inspects the jar. The second command
+runs the jar on a real server; GitHub Actions do the same before every release. The core version is recorded in `core.lock`; update
+it only with `scripts/update-core.sh vX.Y.Z` and commit `core/` together with the lock.
 
 ## Support and security
 
