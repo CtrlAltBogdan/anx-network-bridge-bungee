@@ -40,13 +40,13 @@ public final class BungeeBridge extends Plugin implements Platform, Listener {
         getProxy().getPluginManager().registerListener(this, this);
         getProxy().getPluginManager().registerCommand(this, new Command("anx", "anx.admin") {
             @Override public void execute(CommandSender sender, String[] args) {
-                Commands.run(agent, args, message -> sender.sendMessage(new TextComponent(message)));
+                Commands.run(agent, args, !(sender instanceof ProxiedPlayer), message -> sender.sendMessage(new TextComponent(message)));
             }
         });
         getProxy().getPluginManager().registerCommand(this, new Command("anxlink") {
             @Override public void execute(CommandSender sender, String[] args) {
                 if (sender instanceof ProxiedPlayer p) Commands.link(agent, p.getUniqueId(), p.getName(), args, message -> p.sendMessage(new TextComponent(message)));
-                else sender.sendMessage(new TextComponent("Only a player can use this command."));
+                else sender.sendMessage(new TextComponent(Commands.playersOnly(agent)));
             }
         });
     }
